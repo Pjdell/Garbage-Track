@@ -1,0 +1,64 @@
+<!DOCTYPE html> <!--WORKING TRUCK.HTML-->
+<html>
+<head>
+    <title>Test Truck GPS</title>
+</head>
+<body>
+    <h1>Test Truck GPS Sender</h1>
+    <button onclick="sendGPS()">Send Truck GPS</button>
+    <button onclick="checkGPS()">Check Saved GPS</button>
+    <div id="result" style="margin-top: 20px; padding: 10px; border: 1px solid #ccc;"></div>
+
+    <script>
+        const API_URL = "https://unlunar-nondissipatedly-carline.ngrok-free.dev/api/truck-location.php";
+
+        function sendGPS() {
+            navigator.geolocation.getCurrentPosition(pos => {
+                const data = {
+                    lat: pos.coords.latitude,
+                    lng: pos.coords.longitude
+                };
+                
+                document.getElementById('result').innerHTML = `Sending: ${JSON.stringify(data, null, 2)}`;
+                
+                fetch(API_URL, {
+                    method: "POST",
+                    headers: { 
+                        "Content-Type": "application/json",
+                        "ngrok-skip-browser-warning": "true"
+                    },
+                    body: JSON.stringify(data)
+                })
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('result').innerHTML = `✅ Response: ${JSON.stringify(data, null, 2)}`;
+                })
+                .catch(err => {
+                    document.getElementById('result').innerHTML = `❌ Error: ${err.message}<br>Make sure you visited the ngrok URL first to accept the warning.`;
+                });
+            }, (error) => {
+                document.getElementById('result').innerHTML = `❌ Geolocation Error: ${error.message}`;
+            });
+        }
+
+        //setInterval(sendGPS,5000) //USED FOR AUTOMATIC GPS SENDING EVERY 5 SECS
+
+        function checkGPS() {
+            document.getElementById('result').innerHTML = `Checking saved GPS...`;
+            
+            fetch(API_URL, {
+                headers: {
+                    "ngrok-skip-browser-warning": "true"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('result').innerHTML = `📍 Saved GPS: ${JSON.stringify(data, null, 2)}`;
+            })
+            .catch(err => {
+                document.getElementById('result').innerHTML = `❌ Error: ${err.message}`;
+            });
+        }
+    </script>
+</body>
+</html>

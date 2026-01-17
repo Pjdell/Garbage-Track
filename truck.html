@@ -1,0 +1,21 @@
+<button onclick="sendGPS()">Send Truck GPS</button>
+
+<script>
+function sendGPS() {
+  navigator.geolocation.getCurrentPosition(pos => {
+    fetch("https://unlunar-nondissipatedly-carline.ngrok-free.dev/api/truck-location.php", {
+      method: "POST",
+      headers: { 
+        "Content-Type": "application/json",
+        "ngrok-skip-browser-warning": "true"
+      },
+      body: JSON.stringify({
+        lat: pos.coords.latitude,
+        lng: pos.coords.longitude
+      })
+    });
+
+    alert("Truck GPS sent!");
+  });
+}
+</script>

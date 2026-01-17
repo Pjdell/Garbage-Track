@@ -1,0 +1,12 @@
+.welcome-text {
+    text-align: left;
+    color: white;
+    text-shadow: 10px 20px 15px black;
+    margin-left: 10px;
+}
+.welc-sub {
+    text-align: left;
+    color: white;
+    text-shadow: 8px 15px 10px black;
+    margin-left: 10px;
+}

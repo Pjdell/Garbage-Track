@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Send Truck GPS</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            text-align: center;
+            max-width: 400px;
+        }
+        h1 { color: #333; margin-bottom: 1rem; }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background 0.3s;
+        }
+        button:hover { background: #5568d3; }
+        button:active { transform: scale(0.98); }
+        #status {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: 5px;
+            min-height: 50px;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚛 Garbage Truck GPS</h1>
+        <p>Send your current location as the truck position</p>
+        <button onclick="sendGPS()">📍 Send My Location</button>
+        <button onclick="checkGPS()">🔍 Check Current Truck Location</button>
+        <div id="status"></div>
+    </div>
+
+    <script>
+        const API_URL = "https://unlunar-nondissipatedly-carline.ngrok-free.dev/api/truck-location.php";
+
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = message;
+            statusDiv.className = type;
+        }
+
+        function sendGPS() {
+            showStatus('Getting your location...', 'info');
+            
+            if (!navigator.geolocation) {
+                showStatus('❌ Geolocation is not supported by your browser', 'error');
+                return;
+            }
+
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const data = {
+                        lat: pos.coords.latitude,
+                        lng: pos.coords.longitude
+                    };
+                    
+                    showStatus(`Sending location...<br>Lat: ${data.lat.toFixed(6)}<br>Lng: ${data.lng.toFixed(6)}`, 'info');
+                    
+                    try {
+                        const response = await fetch(API_URL, {
+                            method: "POST",
+                            headers: { 
+                                "Content-Type": "application/json",
+                                "ngrok-skip-browser-warning": "true"
+                            },
+                            body: JSON.stringify(data)
+                        });
+                        
+                        const result = await response.json();
+                        
+                        if (result.status) {
+                            showStatus(`✅ ${result.status}<br>Lat: ${data.lat.toFixed(6)}<br>Lng: ${data.lng.toFixed(6)}`, 'success');
+                        } else {
+                            showStatus(`❌ ${result.error || 'Failed to save'}`, 'error');
+                        }
+                    } catch (err) {
+                        showStatus(`❌ Error: ${err.message}<br>Make sure you visited the API URL first to accept ngrok warning.`, 'error');
+                    }
+                },
+                (error) => {
+                    let errorMsg = '';
+                    switch(error.code) {
+                        case error.PERMISSION_DENIED:
+                            errorMsg = 'Location permission denied. Please enable location access.';
+                            break;
+                        case error.POSITION_UNAVAILABLE:
+                            errorMsg = 'Location information unavailable.';
+                            break;
+                        case error.TIMEOUT:
+                            errorMsg = 'Location request timed out.';
+                            break;
+                        default:
+                            errorMsg = 'An unknown error occurred.';
+                    }
+                    showStatus(`❌ ${errorMsg}`, 'error');
+                }
+            );
+        }
+
+        function checkGPS() {
+            showStatus('Checking saved truck location...', 'info');
+            
+            fetch(API_URL, {
+                headers: {
+                    "ngrok-skip-browser-warning": "true"
+                }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.lat && data.lng) {
+                    showStatus(`📍 Current Truck Location:<br>Lat: ${data.lat}<br>Lng: ${data.lng}`, 'success');
+                } else {
+                    showStatus(`ℹ️ ${data.error || 'No GPS data available'}`, 'info');
+                }
+            })
+            .catch(err => {
+                showStatus(`❌ Error: ${err.message}`, 'error');
+            });
+        }
+    </script>
+</body>
+</html>
